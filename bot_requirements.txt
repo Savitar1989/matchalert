@@ -1,0 +1,106 @@
+# requirements.txt
+python-telegram-bot==20.7
+aiohttp==3.9.1
+beautifulsoup4==4.12.2
+sqlite3
+asyncio
+logging
+
+# config.py
+import os
+
+class Config:
+    BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', 'YOUR_BOT_TOKEN_HERE')
+    DATABASE_FILE = 'football_bot.db'
+    FLASHSCORE_URL = 'https://www.flashscore.com/football/'
+    SCRAPING_INTERVAL = 30  # másodperc
+    
+    # FlashScore specifikus beállítások
+    HEADERS = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Accept-Encoding': 'gzip, deflate',
+        'Connection': 'keep-alive',
+    }
+    
+    # Értesítési beállítások
+    MAX_NOTIFICATIONS_PER_USER_PER_HOUR = 10
+    NOTIFICATION_COOLDOWN = 300  # 5 perc ugyanazon kritériumhoz
+
+# Docker környezethez - Dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["python", "football_bot.py"]
+
+# Docker Compose - docker-compose.yml
+version: '3.8'
+
+services:
+  football-bot:
+    build: .
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+# Telepítési utasítások - README.md
+# Telegram Foci Értesítő Bot
+
+## Telepítés
+
+1. Python 3.11+ telepítése
+2. Függőségek telepítése:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Telegram bot token megszerzése:
+   - Menj a @BotFather-hez Telegramon
+   - Használd a /newbot parancsot
+   - Add meg a bot nevét és username-jét
+   - Mentsd el a kapott tokent
+
+4. Token beállítása:
+   ```bash
+   export TELEGRAM_BOT_TOKEN="your_token_here"
+   ```
+   Vagy módosítsd a config.py fájlban
+
+5. Bot indítása:
+   ```bash
+   python football_bot.py
+   ```
+
+## Funkciók
+
+- ⏱️ Játékidő alapú szűrés (0-15, 15-30, stb.)
+- ⚽ Kapura lövések követése
+- 🎯 Kapura tartó lövések
+- 📐 Szögletek száma
+- ⚡ Veszélyes támadások
+- 🏆 Labdabirtoklás százalék
+- 👥 Csapat specifikus szűrés
+
+## Használat
+
+1. /start - Bot indítása
+2. /settings - Beállítások menü
+3. Kritériumok hozzáadása a menürendszeren keresztül
+4. Automatikus értesítések élő meccsek során
+
+## Figyelem
+
+A FlashScore scraping jogi vonatkozásokkal járhat. 
+Alternatív API-k használata javasolt:
+- Football-Data.org API
+- API-Football
+- SportMonks API
